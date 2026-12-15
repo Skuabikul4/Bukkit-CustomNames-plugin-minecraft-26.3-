@@ -1,0 +1,30 @@
+# CustomNames - configuración
+#
+# Placeholders: %Vault_prefix%  %Player_name%  %Vault_suffix%
+# Colores: &a &l etc. y hex con &#rrggbb. Salto de línea: \n
+#
+# Estructura sobre la cabeza del jugador:
+#   up   (línea de arriba)
+#   [pre] name [post]   (línea del nombre)
+#   down (línea de abajo)
+
+format:
+  name: "%Player_name%"
+  pre: ""
+  post: ""
+  up: ""
+  down: ""
+
+display:
+  # Altura (en bloques) de la parte baja del texto sobre la cabeza del jugador.
+  base-offset: 0.45
+  # Altura aproximada de cada línea de texto.
+  line-height: 0.25
+  # Fondo oscuro translúcido igual al nametag vanilla.
+  default-background: true
+  # Se ve a través de bloques como el nametag vanilla.
+  see-through: true
+  # Que el propio jugador no vea su nombre.
+  hide-from-self: true
+  # Cada cuántos ticks se refrescan los placeholders (20 = 1 segundo).
+  refresh-ticks: 20

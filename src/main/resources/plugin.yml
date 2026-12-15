@@ -1,0 +1,16 @@
+name: CustomNames
+version: '${project.version}'
+main: dev.customnames.CustomNames
+api-version: '26.3'
+description: Cambia los nombres que se ven encima de los jugadores.
+softdepend: [Vault]
+commands:
+  nc:
+    description: Gestiona los nombres sobre los jugadores.
+    usage: /nc <edit|reload|reset|info>
+    aliases: [customnames]
+    permission: customnames.admin
+permissions:
+  customnames.admin:
+    description: Permite usar /nc.
+    default: op
