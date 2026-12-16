@@ -60,17 +60,6 @@ public final class TextFormatter {
         return result;
     }
 
-    /**
-     * Procesa un Component ya construido (por ejemplo la línea de chat completa): todo texto que
-     * contenga tags o códigos & se reemplaza por su versión con formato. Respeta el estilo del
-     * nodo original, los hijos y los argumentos de componentes traducibles.
-     */
-    public static Component process(Component component, boolean legacy, boolean events) {
-        return component.replaceText(cfg -> cfg
-                .match(FormatCore.wholeTextPattern(legacy))
-                .replacement((match, builder) -> format(match.group(), legacy, events)));
-    }
-
     private static Style style(FormatCore.Run r, boolean legacy) {
         Style.Builder sb = Style.style();
         if (r.rgb() >= 0) {

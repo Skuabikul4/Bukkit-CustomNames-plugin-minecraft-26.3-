@@ -15,7 +15,7 @@ permissions:
     description: Permite usar /nc.
     default: op
   customnames.format:
-    description: Permite usar colores, degradados y estilos en chat, carteles, yunque y libros.
+    description: Permite usar colores, degradados y estilos en carteles, yunque y libros.
     default: true
   customnames.format.events:
     description: Permite además HOVER, URL, CMD, SUGGEST y COPY (textos clicables). Úsalo con cuidado.

@@ -39,10 +39,8 @@ placeholders:
 
 # Formato en el texto que escriben los jugadores (permiso: customnames.format).
 # Aquí solo se aplican colores/estilos; no se resuelven placeholders.
+# El chat NO se toca: así los colores y prefijos de Vault / tu plugin de chat quedan intactos.
 formatting:
-  # Chat: procesa el mensaje y también el prefijo/formato que ponga tu plugin de chat
-  # (por ejemplo el prefijo de Vault con &x&F&F&0&0&0&0).
-  chat: true
   # Carteles: las 4 líneas se leen como un solo texto, así un color o degradado puede
   # empezar en la línea 1 y terminar en la 4.
   signs: true

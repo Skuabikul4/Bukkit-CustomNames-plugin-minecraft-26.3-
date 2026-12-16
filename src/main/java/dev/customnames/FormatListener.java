@@ -1,13 +1,10 @@
 package dev.customnames;
 
-import io.papermc.paper.chat.ChatRenderer;
-import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.SignChangeEvent;
 import org.bukkit.event.inventory.PrepareAnvilEvent;
@@ -20,8 +17,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Aplica colores, degradados, estilos y extras al texto que escriben los jugadores:
- * chat, carteles, yunque y libros firmados.
+ * Aplica colores, degradados, estilos y extras al texto que escriben los jugadores en
+ * carteles, yunque y libros firmados.
+ *
+ * El chat NO se toca a propósito: así no se interfiere con el formato, los prefijos ni los
+ * colores de Vault o de tu plugin de chat.
  *
  * Permisos:
  *   customnames.format          colores, degradados y estilos (por defecto: todos)
@@ -51,41 +51,6 @@ public final class FormatListener implements Listener {
 
     private boolean events(Player p) {
         return on("events") && p.hasPermission(EVENTS_PERM);
-    }
-
-    // ------------------------------------------------------------------ chat
-
-    /** 1) El mensaje que escribe el jugador. */
-    @EventHandler(ignoreCancelled = true)
-    public void onChat(AsyncChatEvent e) {
-        Player p = e.getPlayer();
-        if (!on("chat") || !p.hasPermission(PERM)) {
-            return;
-        }
-        boolean lg = legacy();
-        String text = plain.serialize(e.message());
-        if (FormatCore.hasTokens(text, lg)) {
-            e.message(TextFormatter.format(text, lg, events(p)));
-        }
-    }
-
-    /**
-     * 2) La línea de chat ya renderizada (prefijo, formato, mensaje). Se envuelve el renderer
-     * final, cuando los demás plugins de chat ya pusieron el suyo (MONITOR), y se procesan los
-     * códigos que hayan quedado sin traducir, por ejemplo los del prefijo de Vault:
-     * &x&F&F&0&0&0&0 o &#rrggbb.
-     */
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onChatRender(AsyncChatEvent e) {
-        Player p = e.getPlayer();
-        if (!on("chat") || !p.hasPermission(PERM)) {
-            return;
-        }
-        boolean lg = legacy();
-        boolean ev = events(p);
-        ChatRenderer original = e.renderer();
-        e.renderer((source, name, message, viewer) ->
-                TextFormatter.process(original.render(source, name, message, viewer), lg, ev));
     }
 
     // ------------------------------------------------------------------ carteles
