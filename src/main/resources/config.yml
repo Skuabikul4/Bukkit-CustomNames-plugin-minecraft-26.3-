@@ -1,12 +1,27 @@
 # CustomNames - configuración
 #
-# Placeholders: %Vault_prefix%  %Player_name%  %Vault_suffix%
-# Colores: &a &l etc. y hex con &#rrggbb. Salto de línea: \n
+# ── Variables propias (no requieren nada) ───────────────────────────────
+#   %Player_name% %Player_displayname% %Player_uuid% %Player_world% %Player_gamemode%
+#   %Player_level% %Player_health% %Player_max_health% %Player_food% %Player_ping%
+#   %Player_x% %Player_y% %Player_z%
+#   %Server_online% %Server_max_players% %Server_tps% %Server_time% %Server_date%
+#   %Vault_prefix% %Vault_suffix%   (requieren Vault + un plugin de permisos/chat)
 #
-# Estructura sobre la cabeza del jugador:
-#   up   (línea de arriba)
-#   [pre] name [post]   (línea del nombre)
-#   down (línea de abajo)
+# ── PlaceholderAPI ──────────────────────────────────────────────────────
+# Si PlaceholderAPI está instalado, funciona cualquier placeholder suyo, por ejemplo
+# %luckperms_prefix% o %player_biome%. Recuerda instalar la expansión con
+# /papi ecloud download <Nombre> y luego /papi reload.
+#
+# ── Colores y degradados (válidos en cualquier texto de este plugin) ─────
+#   {C:RED}Hola {C:BLUE}Mundo!            color sólido hasta el siguiente {C:...}  ({C:RESET} lo quita)
+#   {G:RED}Hola mundo!{G:BLUE}            degradado: el primer tag abre y el segundo cierra
+#   {RGB-G:0,255,0}hola{RGB-G:255,0,0}    degradado RGB (también RBG-G). Acepta r,g,b o #rrggbb
+#   &a &l &#ff8800                        códigos clásicos
+# Nombres: BLACK DARK_BLUE DARK_GREEN DARK_AQUA DARK_RED DARK_PURPLE GOLD GRAY DARK_GRAY
+#          BLUE GREEN AQUA RED LIGHT_PURPLE YELLOW WHITE + PURPLE PINK ORANGE CYAN LIME MAGENTA
+# Salto de línea: \n
+#
+# Ejemplo: name: "{G:RED}%Player_name%{G:BLUE}"
 
 format:
   name: "%Player_name%"
@@ -14,6 +29,20 @@ format:
   post: ""
   up: ""
   down: ""
+
+placeholders:
+  # Usar PlaceholderAPI si está instalado.
+  placeholderapi: true
+
+# Formato en el texto que escriben los jugadores (permiso: customnames.format).
+# Aquí solo se aplican colores/degradados; no se resuelven placeholders.
+formatting:
+  chat: true
+  signs: true
+  anvil: true
+  books: true
+  # Permitir también &a, &l, &#rrggbb en esos sitios.
+  allow-legacy-codes: true
 
 display:
   # Altura (en bloques) de la parte baja del texto sobre la cabeza del jugador.
