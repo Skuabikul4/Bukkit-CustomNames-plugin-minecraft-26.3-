@@ -2,15 +2,18 @@ name: CustomNames
 version: '${project.version}'
 main: dev.customnames.CustomNames
 api-version: '26.3'
-description: Cambia los nombres que se ven encima de los jugadores.
-softdepend: [Vault]
+description: Cambia los nombres sobre los jugadores y añade degradados de color al texto.
+softdepend: [Vault, PlaceholderAPI]
 commands:
   nc:
     description: Gestiona los nombres sobre los jugadores.
-    usage: /nc <edit|reload|reset|info>
+    usage: /nc <edit|preview|vars|info|reset|reload>
     aliases: [customnames]
     permission: customnames.admin
 permissions:
   customnames.admin:
     description: Permite usar /nc.
     default: op
+  customnames.format:
+    description: Permite usar {G:..} {RGB-G:..} {C:..} y &-códigos en chat, carteles, yunque y libros.
+    default: true
