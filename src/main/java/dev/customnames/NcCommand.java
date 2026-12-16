@@ -1,7 +1,9 @@
 package dev.customnames;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -13,14 +15,17 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public final class NcCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SECTIONS = List.of("pre", "post", "up", "down");
     private static final List<String> TAGS = List.of(
-            "{C:RED}", "{C:GREEN}", "{C:BLUE}", "{C:RESET}",
-            "{G:RED}", "{G:BLUE}", "{G:PURPLE}", "{G:PINK}",
-            "{RGB-G:0,255,0}", "{RGB-G:255,0,0}");
+            "<RED>", "<GREEN>", "<BLUE>", "<YELLOW>", "<GOLD>", "<AQUA>", "<PINK>", "<#ff8800>", "</C>",
+            "<B>", "</B>", "<I>", "</I>", "<U>", "</U>", "<S>", "</S>", "<O>", "</O>", "<RESET>", "<BR>",
+            "<G:RED>", "<G:BLUE>", "<RGB-G:0,255,0>", "<RGB-G:255,0,0>", "<RAINBOW>", "</RAINBOW>",
+            "<HOVER:texto>", "</HOVER>", "<URL:https://>", "</URL>", "<CMD:/comando>", "</CMD>",
+            "<COPY:texto>", "<FONT:alt>");
 
     private final CustomNames plugin;
     private final NameManager manager;
@@ -41,6 +46,7 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
             case "edit" -> edit(sender, args);
             case "preview" -> preview(sender, args);
             case "vars" -> vars(sender);
+            case "colors" -> colors(sender);
             case "reload" -> {
                 plugin.reloadConfig();
                 manager.restart();
@@ -109,7 +115,7 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
         msg(sender, "Actualizado " + shown + ": " + (content.isEmpty() ? "(vacío)" : content), NamedTextColor.GREEN);
     }
 
-    /** Ayuda de /nc edit <sección>: aquí es donde se listan placeholders y colores. */
+    /** Ayuda de /nc edit <sección>: aquí es donde se listan placeholders, colores y estilos. */
     private void sectionHelp(CommandSender sender, String section) {
         String current = plugin.getConfig().getString("format." + section, "");
         msg(sender, "/nc edit " + section + " <contenido>   (actual: "
@@ -123,7 +129,10 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
         msg(sender, manager.placeholders().papiActive()
                 ? "También cualquier placeholder de PlaceholderAPI (ej. %luckperms_prefix%)."
                 : "PlaceholderAPI no detectado: instálalo para usar sus placeholders.", NamedTextColor.GRAY);
-        msg(sender, "Colores: {C:RED}texto   {G:RED}texto{G:BLUE}   {RGB-G:0,255,0}texto{RGB-G:255,0,0}   &a &#ff8800",
+        msg(sender, "Colores: <RED>texto   <#ff8800>   <C:255,128,0>   (más con /nc colors)", NamedTextColor.GRAY);
+        msg(sender, "Degradados: <G:RED>texto<G:BLUE>   <RGB-G:0,255,0>texto<RGB-G:255,0,0>   <RAINBOW>texto</RAINBOW>",
+                NamedTextColor.GRAY);
+        msg(sender, "Estilos: <B> <I> <U> <S> <O> (se cierran con </B> ...)   <RESET>   <BR>   &a &l &#ff8800",
                 NamedTextColor.GRAY);
         msg(sender, "Usa \"none\" para vaciar la sección.", NamedTextColor.GRAY);
     }
@@ -131,14 +140,25 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
     /** /nc preview <texto>: muestra cómo se ve (resuelve placeholders si lo ejecuta un jugador). */
     private void preview(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            msg(sender, "Uso: /nc preview <texto con placeholders, {G:..}, {C:..}>", NamedTextColor.RED);
+            msg(sender, "Uso: /nc preview <texto con placeholders, <RED>, <G:..>, <B>...>", NamedTextColor.RED);
             return;
         }
         String text = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
         if (sender instanceof Player p) {
             text = manager.resolve(p, text);
         }
-        sender.sendMessage(TextFormatter.format(text, true));
+        boolean events = sender.hasPermission("customnames.format.events");
+        sender.sendMessage(TextFormatter.format(text, true, events));
+    }
+
+    private void colors(CommandSender sender) {
+        msg(sender, "Colores disponibles (<NOMBRE>, <C:NOMBRE> o <G:NOMBRE>):", NamedTextColor.GOLD);
+        TextComponent.Builder b = Component.text();
+        for (Map.Entry<String, Integer> e : FormatCore.colorNames().entrySet()) {
+            b.append(Component.text(e.getKey() + "  ", TextColor.color(e.getValue())));
+        }
+        sender.sendMessage(b.build());
+        msg(sender, "También <#rrggbb> y <C:r,g,b>.", NamedTextColor.GRAY);
     }
 
     private void vars(CommandSender sender) {
@@ -157,9 +177,10 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
         msg(sender, "CustomNames", NamedTextColor.GOLD);
         msg(sender, "/nc edit <pre|post|up|down> <contenido>", NamedTextColor.GRAY);
         msg(sender, "/nc edit <contenido>   (línea del nombre)", NamedTextColor.GRAY);
-        msg(sender, "/nc preview <texto> | /nc vars", NamedTextColor.GRAY);
+        msg(sender, "/nc preview <texto> | /nc vars | /nc colors", NamedTextColor.GRAY);
         msg(sender, "/nc info | /nc reset | /nc reload", NamedTextColor.GRAY);
-        msg(sender, "Escribe /nc edit <pre|post|up|down> para ver los placeholders y colores.", NamedTextColor.DARK_GRAY);
+        msg(sender, "Escribe /nc edit <pre|post|up|down> para ver los placeholders, colores y estilos.",
+                NamedTextColor.DARK_GRAY);
     }
 
     private static void msg(CommandSender sender, String text, NamedTextColor color) {
@@ -174,12 +195,12 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
         List<String> out = new ArrayList<>();
 
         if (args.length == 1) {
-            out.addAll(List.of("edit", "preview", "vars", "info", "reset", "reload"));
+            out.addAll(List.of("edit", "preview", "vars", "colors", "info", "reset", "reload"));
         } else if (args[0].equalsIgnoreCase("edit")) {
             if (args.length == 2) {
                 // /nc edit <TAB>: solo las secciones. Los placeholders aparecen después de ellas.
                 out.addAll(SECTIONS);
-                // Si ya empezó a escribir un %placeholder% o {color}, se completa eso (línea del nombre).
+                // Si ya empezó a escribir un %placeholder% o <color>, se completa eso (línea del nombre).
                 out.addAll(content(last, false));
             } else {
                 boolean section = SECTIONS.contains(args[1].toLowerCase(Locale.ROOT));
@@ -195,9 +216,9 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
     }
 
     /**
-     * Sugerencias de placeholders y colores para la última palabra escrita.
+     * Sugerencias de placeholders y tags para la última palabra escrita.
      *
-     * @param offerAll true: sugiere aunque aún no haya empezado un % o { (ej. justo tras "/nc edit pre ")
+     * @param offerAll true: sugiere aunque aún no haya empezado un % o < (ej. justo tras "/nc edit pre ")
      *                 false: solo si ya está escribiendo un placeholder o un tag sin cerrar
      */
     private List<String> content(String last, boolean offerAll) {
@@ -230,11 +251,11 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
         return out;
     }
 
-    /** Posición del último % o { que aún no se cerró, o -1. */
+    /** Posición del último % o < que aún no se cerró, o -1. */
     private static int openStart(String s) {
         long percents = s.chars().filter(c -> c == '%').count();
         int pct = percents % 2 == 1 ? s.lastIndexOf('%') : -1;
-        int brace = s.lastIndexOf('{') > s.lastIndexOf('}') ? s.lastIndexOf('{') : -1;
-        return Math.max(pct, brace);
+        int tag = s.lastIndexOf('<') > s.lastIndexOf('>') ? s.lastIndexOf('<') : -1;
+        return Math.max(pct, tag);
     }
 }

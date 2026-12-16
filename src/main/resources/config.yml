@@ -12,16 +12,19 @@
 # %luckperms_prefix% o %player_biome%. Recuerda instalar la expansión con
 # /papi ecloud download <Nombre> y luego /papi reload.
 #
-# ── Colores y degradados (válidos en cualquier texto de este plugin) ─────
-#   {C:RED}Hola {C:BLUE}Mundo!            color sólido hasta el siguiente {C:...}  ({C:RESET} lo quita)
-#   {G:RED}Hola mundo!{G:BLUE}            degradado: el primer tag abre y el segundo cierra
-#   {RGB-G:0,255,0}hola{RGB-G:255,0,0}    degradado RGB (también RBG-G). Acepta r,g,b o #rrggbb
-#   &a &l &#ff8800                        códigos clásicos
-# Nombres: BLACK DARK_BLUE DARK_GREEN DARK_AQUA DARK_RED DARK_PURPLE GOLD GRAY DARK_GRAY
-#          BLUE GREEN AQUA RED LIGHT_PURPLE YELLOW WHITE + PURPLE PINK ORANGE CYAN LIME MAGENTA
-# Salto de línea: \n
-#
-# Ejemplo: name: "{G:RED}%Player_name%{G:BLUE}"
+# ── Colores, degradados y estilos (válidos en cualquier texto de este plugin) ──
+#   Colores:     <RED>Hola <BLUE>Mundo     <#ff8800>     <C:255,128,0>     </C> o <RESET> los quita
+#                (todos los nombres con /nc colors)
+#   Degradados:  <G:RED>Hola mundo!<G:BLUE>              el primer tag abre y el segundo cierra
+#                <RGB-G:0,255,0>hola<RGB-G:255,0,0>      degradado RGB (también RBG-G). Acepta r,g,b o #rrggbb
+#                <RAINBOW>arcoíris</RAINBOW>             <RAINBOW:120> cambia el punto de inicio (grados)
+#   Estilos:     <B>negrita</B>  <I>cursiva</I>  <U>subrayado</U>  <S>tachado</S>  <O>aleatorio</O>
+#                <RESET> quita color y estilos      <BR> salto de línea      <FONT:alt> otra fuente
+#   Clásicos:    &a &l &#ff8800 &x&f&f&8&8&0&0 (el formato hex de Vault/Essentials)
+#   Extras (necesitan el permiso customnames.format.events, por defecto solo OP):
+#                <HOVER:texto>...</HOVER>   <URL:enlace>...</URL>   <CMD:/comando>...</CMD>
+#                <SUGGEST:/comando>...</SUGGEST>   <COPY:texto>...</COPY>
+# Ejemplo: name: "<G:RED>%Player_name%<G:BLUE>"       pre: "<B>%Vault_prefix%</B> "
 
 format:
   name: "%Player_name%"
@@ -35,14 +38,20 @@ placeholders:
   placeholderapi: true
 
 # Formato en el texto que escriben los jugadores (permiso: customnames.format).
-# Aquí solo se aplican colores/degradados; no se resuelven placeholders.
+# Aquí solo se aplican colores/estilos; no se resuelven placeholders.
 formatting:
+  # Chat: procesa el mensaje y también el prefijo/formato que ponga tu plugin de chat
+  # (por ejemplo el prefijo de Vault con &x&F&F&0&0&0&0).
   chat: true
+  # Carteles: las 4 líneas se leen como un solo texto, así un color o degradado puede
+  # empezar en la línea 1 y terminar en la 4.
   signs: true
   anvil: true
   books: true
-  # Permitir también &a, &l, &#rrggbb en esos sitios.
+  # Permitir también &a, &l, &#ff8800 en esos sitios.
   allow-legacy-codes: true
+  # Permitir HOVER / URL / CMD / SUGGEST / COPY a quien tenga customnames.format.events.
+  events: true
 
 display:
   # Altura (en bloques) de la parte baja del texto sobre la cabeza del jugador.
