@@ -18,7 +18,9 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SECTIONS = List.of("pre", "post", "up", "down");
     private static final List<String> TAGS = List.of(
-            "{G:RED}", "{G:BLUE}", "{RGB-G:0,255,0}", "{RGB-G:255,0,0}", "{C:RED}", "{C:RESET}");
+            "{C:RED}", "{C:GREEN}", "{C:BLUE}", "{C:RESET}",
+            "{G:RED}", "{G:BLUE}", "{G:PURPLE}", "{G:PINK}",
+            "{RGB-G:0,255,0}", "{RGB-G:255,0,0}");
 
     private final CustomNames plugin;
     private final NameManager manager;
@@ -73,7 +75,8 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
 
     private void edit(CommandSender sender, String[] args) {
         if (args.length < 2) {
-            usage(sender);
+            msg(sender, "Uso: /nc edit <pre|post|up|down> <contenido>", NamedTextColor.RED);
+            msg(sender, "     /nc edit <contenido>   (línea del nombre)", NamedTextColor.GRAY);
             return;
         }
 
@@ -83,7 +86,8 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
         String first = args[1].toLowerCase(Locale.ROOT);
         if (SECTIONS.contains(first)) {
             if (args.length < 3) {
-                msg(sender, "Uso: /nc edit " + first + " <contenido>  (usa \"none\" para vaciarlo)", NamedTextColor.RED);
+                // Sin contenido: se muestran los placeholders y colores disponibles para esta sección.
+                sectionHelp(sender, first);
                 return;
             }
             path = "format." + first;
@@ -103,6 +107,25 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
 
         String shown = path.substring("format.".length());
         msg(sender, "Actualizado " + shown + ": " + (content.isEmpty() ? "(vacío)" : content), NamedTextColor.GREEN);
+    }
+
+    /** Ayuda de /nc edit <sección>: aquí es donde se listan placeholders y colores. */
+    private void sectionHelp(CommandSender sender, String section) {
+        String current = plugin.getConfig().getString("format." + section, "");
+        msg(sender, "/nc edit " + section + " <contenido>   (actual: "
+                + (current.isEmpty() ? "vacío" : current) + ")", NamedTextColor.GOLD);
+
+        StringBuilder sb = new StringBuilder();
+        for (String n : manager.placeholders().names()) {
+            sb.append('%').append(n).append("%  ");
+        }
+        msg(sender, "Placeholders: " + sb.toString().trim(), NamedTextColor.GRAY);
+        msg(sender, manager.placeholders().papiActive()
+                ? "También cualquier placeholder de PlaceholderAPI (ej. %luckperms_prefix%)."
+                : "PlaceholderAPI no detectado: instálalo para usar sus placeholders.", NamedTextColor.GRAY);
+        msg(sender, "Colores: {C:RED}texto   {G:RED}texto{G:BLUE}   {RGB-G:0,255,0}texto{RGB-G:255,0,0}   &a &#ff8800",
+                NamedTextColor.GRAY);
+        msg(sender, "Usa \"none\" para vaciar la sección.", NamedTextColor.GRAY);
     }
 
     /** /nc preview <texto>: muestra cómo se ve (resuelve placeholders si lo ejecuta un jugador). */
@@ -132,33 +155,86 @@ public final class NcCommand implements CommandExecutor, TabCompleter {
 
     private void usage(CommandSender sender) {
         msg(sender, "CustomNames", NamedTextColor.GOLD);
-        msg(sender, "/nc edit <contenido>  - línea del nombre", NamedTextColor.GRAY);
-        msg(sender, "/nc edit pre|post|up|down <contenido>", NamedTextColor.GRAY);
+        msg(sender, "/nc edit <pre|post|up|down> <contenido>", NamedTextColor.GRAY);
+        msg(sender, "/nc edit <contenido>   (línea del nombre)", NamedTextColor.GRAY);
         msg(sender, "/nc preview <texto> | /nc vars", NamedTextColor.GRAY);
         msg(sender, "/nc info | /nc reset | /nc reload", NamedTextColor.GRAY);
-        msg(sender, "Colores: {C:RED}  Degradados: {G:RED}texto{G:BLUE}  {RGB-G:0,255,0}texto{RGB-G:255,0,0}", NamedTextColor.GRAY);
+        msg(sender, "Escribe /nc edit <pre|post|up|down> para ver los placeholders y colores.", NamedTextColor.DARK_GRAY);
     }
 
     private static void msg(CommandSender sender, String text, NamedTextColor color) {
         sender.sendMessage(Component.text(text, color));
     }
 
+    // ------------------------------------------------------------------ tab
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        String last = args[args.length - 1];
         List<String> out = new ArrayList<>();
+
         if (args.length == 1) {
             out.addAll(List.of("edit", "preview", "vars", "info", "reset", "reload"));
-        } else if (args[0].equalsIgnoreCase("edit") || args[0].equalsIgnoreCase("preview")) {
-            if (args.length == 2 && args[0].equalsIgnoreCase("edit")) {
+        } else if (args[0].equalsIgnoreCase("edit")) {
+            if (args.length == 2) {
+                // /nc edit <TAB>: solo las secciones. Los placeholders aparecen después de ellas.
                 out.addAll(SECTIONS);
+                // Si ya empezó a escribir un %placeholder% o {color}, se completa eso (línea del nombre).
+                out.addAll(content(last, false));
+            } else {
+                boolean section = SECTIONS.contains(args[1].toLowerCase(Locale.ROOT));
+                return content(last, section);
             }
-            for (String n : manager.placeholders().names()) {
-                out.add("%" + n + "%");
-            }
-            out.addAll(TAGS);
+        } else if (args[0].equalsIgnoreCase("preview")) {
+            return content(last, true);
         }
-        String last = args[args.length - 1].toLowerCase(Locale.ROOT);
-        out.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(last));
+
+        String l = last.toLowerCase(Locale.ROOT);
+        out.removeIf(s -> !s.toLowerCase(Locale.ROOT).startsWith(l));
         return out;
+    }
+
+    /**
+     * Sugerencias de placeholders y colores para la última palabra escrita.
+     *
+     * @param offerAll true: sugiere aunque aún no haya empezado un % o { (ej. justo tras "/nc edit pre ")
+     *                 false: solo si ya está escribiendo un placeholder o un tag sin cerrar
+     */
+    private List<String> content(String last, boolean offerAll) {
+        List<String> pool = new ArrayList<>();
+        for (String n : manager.placeholders().names()) {
+            pool.add("%" + n + "%");
+        }
+        pool.addAll(TAGS);
+
+        int start = openStart(last);
+        String base;
+        String partial;
+        if (start >= 0) {
+            base = last.substring(0, start);
+            partial = last.substring(start);
+        } else if (offerAll) {
+            base = last;
+            partial = "";
+        } else {
+            return new ArrayList<>();
+        }
+
+        String p = partial.toLowerCase(Locale.ROOT);
+        List<String> out = new ArrayList<>();
+        for (String c : pool) {
+            if (c.toLowerCase(Locale.ROOT).startsWith(p)) {
+                out.add(base + c);
+            }
+        }
+        return out;
+    }
+
+    /** Posición del último % o { que aún no se cerró, o -1. */
+    private static int openStart(String s) {
+        long percents = s.chars().filter(c -> c == '%').count();
+        int pct = percents % 2 == 1 ? s.lastIndexOf('%') : -1;
+        int brace = s.lastIndexOf('{') > s.lastIndexOf('}') ? s.lastIndexOf('{') : -1;
+        return Math.max(pct, brace);
     }
 }
