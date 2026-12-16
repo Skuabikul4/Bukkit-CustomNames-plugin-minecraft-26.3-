@@ -33,7 +33,7 @@ public final class FormatCore {
     private static final Pattern TAG =
             Pattern.compile("\\{(RGB-G|RBG-G|G|C):([^{}]*)\\}", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEGACY =
-            Pattern.compile("[&§](?:#[0-9a-fA-F]{6}|[0-9a-fA-Fk-oK-OrR])");
+            Pattern.compile("[&§](?:#[0-9a-fA-F]{6}|[0-9a-fA-Fk-oK-OrRxX])");
     private static final Pattern HEX = Pattern.compile("#[0-9a-fA-F]{6}");
     private static final Pattern RGB = Pattern.compile("(\\d{1,3})\\s*,\\s*(\\d{1,3})\\s*,\\s*(\\d{1,3})");
 
@@ -176,6 +176,16 @@ public final class FormatCore {
                 char ch = s.charAt(i);
                 if (legacy && (ch == '&' || ch == '§') && i + 1 < s.length()) {
                     char n = s.charAt(i + 1);
+                    // Formato hex de Spigot/Essentials/LuckPerms: &x&r&r&g&g&b&b (14 caracteres)
+                    if (n == 'x' || n == 'X') {
+                        int rgb = spigotHex(s, i + 2);
+                        if (rgb >= 0) {
+                            color = rgb;
+                            deco = 0;
+                            i += 14;
+                            continue;
+                        }
+                    }
                     if (n == '#' && hex6(s, i + 2)) {
                         color = Integer.parseInt(s.substring(i + 2, i + 8), 16);
                         deco = 0;
@@ -213,6 +223,23 @@ public final class FormatCore {
                 cells.add(new int[]{cp, color, deco});
                 i += Character.charCount(cp);
             }
+        }
+
+        /** Lee seis pares (&|§)+dígito a partir de 'from'. Devuelve 0xRRGGBB o -1. */
+        private static int spigotHex(String s, int from) {
+            if (from + 12 > s.length()) {
+                return -1;
+            }
+            int rgb = 0;
+            for (int k = 0; k < 6; k++) {
+                char sep = s.charAt(from + k * 2);
+                int d = Character.digit(s.charAt(from + k * 2 + 1), 16);
+                if ((sep != '&' && sep != '§') || d < 0) {
+                    return -1;
+                }
+                rgb = (rgb << 4) | d;
+            }
+            return rgb;
         }
 
         private static boolean hex6(String s, int from) {
